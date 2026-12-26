@@ -84,7 +84,7 @@ sqlite3 japonais.db < sql/tables_kana.sql
 ```
 On insert ensuite les données.
 ```bash
-sqlite3 japonais.db < sql/insertion_kana.
+sqlite3 japonais.db < sql/insertion_kana.sql
 ```
 
 > ⚠️ Les scripts utilisent `CREATE TABLE IF NOT EXISTS` et `UNIQUE` : relancer un script modifié ne met **pas** à jour une base existante. Après un changement de schéma, supprimer `japonais.db` et relancer les scripts.
