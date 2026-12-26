@@ -118,7 +118,7 @@ Format d'une user story : *« En tant que…, je veux…, afin de… »*. On ne 
 Ta première idée : Frieren fait le Modèle, Nobara la Vue, Mob le Contrôleur.
 
 - **MVC comme architecture** : ✅ très bon choix.
-- **MVC comme découpage du travail** : ❌ erreur classique. Personne ne peut tester quoi que ce soit avant que les trois aient fini, chaque changement d'une couche casse les autres, la charge est déséquilibrée, et il n'y a rien à montrer au client si une couche est en retard.
+- **MVC comme découpage du travail** : ❌ Personne ne peut tester quoi que ce soit avant que les trois aient fini, chaque changement d'une couche casse les autres, la charge est déséquilibrée, et il n'y a rien à montrer au client si une couche est en retard.
 
 **À retenir** : on découpe en **tranches verticales**. Chaque dev livre une **fonctionnalité complète** qui traverse les couches nécessaires.
 
