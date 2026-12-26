@@ -24,3 +24,5 @@ CREATE TABLE IF NOT EXISTS kana_romaji (
     FOREIGN KEY (id_romaji) REFERENCES romaji (id_romaji)
         ON DELETE CASCADE
 );
+
+CREATE UNIQUE INDEX idx_kanaromaji_principal ON kana_romaji(id_kana) WHERE est_principal = 1;
