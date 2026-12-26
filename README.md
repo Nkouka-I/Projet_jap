@@ -80,7 +80,7 @@ Le travail est découpé en **tranches verticales** : chaque tâche livre une fo
 La base est un fichier SQLite (`japonais.db`). Il n'est **pas versionné** : chacun le crée en local à partir des scripts de `sql/`.
 
 ```bash
-sqlite3 japonais.db < sql/creation.sql
+sqlite3 japonais.db < sql/tables_kana.sql
 ```
 
 > ⚠️ Les scripts utilisent `CREATE TABLE IF NOT EXISTS` : relancer un script modifié ne met **pas** à jour une base existante. Après un changement de schéma, supprimer `japonais.db` et relancer les scripts.
@@ -123,13 +123,15 @@ Ne compter que les dernières réponses permet à un mot maîtrisé de redescend
 
 ## Schéma de la base
 
-Le schéma complet est dans `docs/schema.dbml`.
+Le schéma complet est dans `diagrammes_kana.dbml`.
 
 | Table | Rôle |
 |---|---|
 | `kana` | Un caractère par ligne (あ et ア sont deux lignes), avec son alphabet, son accent et s'il est une combinaison |
 | `romaji` | Les transcriptions possibles (*shi*, *si*, *a*…), chacune une seule fois |
 | `kana_romaji` | Liaison plusieurs-à-plusieurs : quels romaji sont acceptés pour quel kana |
+
+`idx_kanaromaji_principal` -> index d'unicité partiel permettant d'avoir un unique couple kana et romaji principal
 
 ### Choix de conception
 
