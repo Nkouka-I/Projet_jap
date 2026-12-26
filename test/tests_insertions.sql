@@ -10,10 +10,10 @@ sqlite3 test.db < sql/insertion_kana.sql
 -- Test 1 : Doit afficher 208
 Select count(*) from kana;
 
--- Test 2 : Doit afficher 109
+-- Test 2 : Doit afficher 122
 Select count(*) from romaji;
 
--- Test 3 : Doit afficher 224
+-- Test 3 : Doit afficher 250
 Select count(*) from kana_romaji;
 
 -- Test 4 : Ne renvoie rien et verifie si chaque kana a un romaji
