@@ -5,6 +5,7 @@ Inserer les données de la table d'abord
 
 sqlite3 test.db < sql/tables_kana.sql
 sqlite3 test.db < sql/insertion_kana.sql 
+sqlite3 test.db < test/tests_insertions.sql 
 */
 
 -- Test 1 : Doit afficher 208
@@ -33,4 +34,5 @@ WHERE kr.id_kana IS NULL;
 -- Test 6 : verifie que tout les kana sont des kana
 SELECT caractere 
 FROM kana 
-WHERE caractere NOT GLOB '[ぁ-ゖァ-ヶー]';
+WHERE caractere NOT GLOB '[ぁ-ゖァ-ヶー]'
+AND caractere NOT GLOB '[きしちにひみりぎじぢびぴキシチニヒミリギジヂビピ][ゃゅょャュョ]';
