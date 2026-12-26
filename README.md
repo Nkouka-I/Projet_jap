@@ -123,7 +123,7 @@ Ne compter que les dernières réponses permet à un mot maîtrisé de redescend
 
 ## Schéma de la base
 
-Le schéma complet est dans `diagrammes_kana.dbml`.
+Le schéma complet est dans `res/diagrammes_kana.dbml`.
 
 | Table | Rôle |
 |---|---|

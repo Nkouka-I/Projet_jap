@@ -25,4 +25,4 @@ CREATE TABLE IF NOT EXISTS kana_romaji (
         ON DELETE CASCADE
 );
 
-CREATE UNIQUE INDEX idx_kanaromaji_principal ON kana_romaji(id_kana) WHERE est_principal = 1;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_kanaromaji_principal ON kana_romaji(id_kana) WHERE est_principal = 1;
