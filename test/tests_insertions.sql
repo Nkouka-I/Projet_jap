@@ -29,3 +29,8 @@ LEFT JOIN kana_romaji kr
        ON kr.id_kana = k.id_kana
       AND kr.est_principal = 1
 WHERE kr.id_kana IS NULL;
+
+-- Test 6 : verifie que tout les kana sont des kana
+SELECT caractere 
+FROM kana 
+WHERE caractere NOT GLOB '[ぁ-ゖァ-ヶー]';
