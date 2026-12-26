@@ -230,11 +230,7 @@ Si un dev a besoin de quelque chose qui n'est pas écrit, il **ne l'invente pas*
 
 - ✅ **Points forts** : tu justifies tes choix, tu raisonnes à partir du besoin client (SQLite), tu fais tes recherches seule, et tu demandes de l'aide quand tu ne sais pas.
 - 🔧 **À travailler** :
-  - distinguer **architecture** et **répartition du travail** ;
   - distinguer **besoin client** et **choix technique** ;
-  - vérifier que ta recherche répond **à la question posée** (ordinateur, pas Android) ;
-  - reformuler par écrit pour éviter les malentendus ;
-  - être précise dans les noms et les responsabilités.
 
 ---
 
