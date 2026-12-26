@@ -124,7 +124,7 @@ caractere,type_kana,accent,est_combinaison,romaji,est_principal
 ク,katakana,aucun,0,ku,1
 ケ,katakana,aucun,0,ke,1
 コ,katakana,aucun,0,ko,1
-GA,katakana,dakuten,0,ga,1
+が,katakana,dakuten,0,ga,1
 ギ,katakana,dakuten,0,gi,1
 ギャ,katakana,dakuten,1,gya,1
 ギュ,katakana,dakuten,1,gyu,1
@@ -183,7 +183,7 @@ GA,katakana,dakuten,0,ga,1
 フ,katakana,aucun,0,fu,1
 フ,katakana,aucun,0,hu,0
 ヘ,katakana,aucun,0,he,1
-HO,katakana,aucun,0,ho,1
+ほ,katakana,aucun,0,ho,1
 バ,katakana,dakuten,0,ba,1
 ビ,katakana,dakuten,0,bi,1
 ビャ,katakana,dakuten,1,bya,1
