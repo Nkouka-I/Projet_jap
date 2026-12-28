@@ -3,22 +3,20 @@ package dao;
 import java.sql.SQLException;
 
 /**
- * La classe <code>ModeleException</code> est utilisée pour signaler une erreur du modèle :
- * donnée invalide ou problème d'accès à la base de données. Son message est destiné à être
- * affiché tel quel à l'utilisateur.
- *
- * @version 1.0
- * @author Tiago Alves--Le Du 
+ * La classe <code>ModeleException</code> est utilisée pour signaler un problème d'accès à la base
+ * de données SQLite ou une donnée refusée par celle-ci. Son message est en français et destiné à
+ * être affiché à l'utilisateur ; l'erreur technique d'origine reste disponible avec
+ * {@link #getCause()}.
  */
 public class ModeleException extends Exception {
 
     /**
-     * Numéro de version de la classe, nécessaire car <code>Exception</code> est sérialisable.
+     * Numéro de version de la classe, utile car <code>Exception</code> est sérialisable.
      */
     private static final long serialVersionUID = 1L;
 
     /**
-     * Constructeur d'une erreur avec un message lisible.
+     * Constructeur d'une erreur avec un message lisible, sans cause technique.
      *
      * @param message le message destiné à l'utilisateur
      */
@@ -37,11 +35,21 @@ public class ModeleException extends Exception {
     }
 
     /**
-     * Traduit une SQLException spécifique à SQLite en ModeleException lisible.
+     * Traduit une <code>SQLException</code> venant de SQLite en <code>ModeleException</code> lisible,
+     * selon son code d'erreur :
+     * <ul>
+     * <li>19 : contrainte non respectée (doublon, clé étrangère, champ obligatoire manquant) ;</li>
+     * <li>20 : type de donnée incompatible ;</li>
+     * <li>14 : fichier de base de données impossible à ouvrir ;</li>
+     * <li>5 ou 6 : base de données occupée ou verrouillée ;</li>
+     * <li>autre code : message générique contenant le message SQLite d'origine.</li>
+     * </ul>
+     * L'exception est renvoyée et non lancée : c'est à l'appelant d'utiliser <code>throw</code>.
      *
-     * @param action l'action en cours (par exemple « Création du contact »)
-     * @param e l'exception SQL d'origine
-     * @return l'erreur du modèle correspondante
+     * @param action l'action en cours, placée au début du message sauf pour le code 14 (par exemple
+     *        « Recherche des kana »)
+     * @param e l'exception SQL d'origine, conservée comme cause
+     * @return l'erreur correspondante, prête à être lancée
      */
     public static ModeleException depuisSqlite(String action, SQLException e) {
         int code = e.getErrorCode();
