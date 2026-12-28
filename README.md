@@ -205,6 +205,7 @@ Si une information nécessaire n'est écrite nulle part (signature d'une méthod
 **Une tâche est terminée quand :**
 
 - [ ] le code compile et l'appli se lance ;
+- [ ] les règles métier touchées sont vérifiées par un programme de test dans `test/`, qui compile, se lance sans erreur et affiche OK ou ÉCHEC pour chaque cas, y compris les cas qui doivent être refusés ;
 - [ ] les classes et méthodes publiques ont leur Javadoc ;
 - [ ] le code respecte les conventions de ce README ;
 - [ ] une pull request a été relue par un autre dev ;

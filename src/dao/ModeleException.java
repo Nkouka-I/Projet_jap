@@ -7,6 +7,8 @@ import java.sql.SQLException;
  * de données SQLite ou une donnée refusée par celle-ci. Son message est en français et destiné à
  * être affiché à l'utilisateur ; l'erreur technique d'origine reste disponible avec
  * {@link #getCause()}.
+ * @author Tiago Alves--Le Du (version d'origine, projet SAE 3.1)
+ * @author <ton nom> (adaptation au projet Japonais)
  */
 public class ModeleException extends Exception {
 

@@ -10,11 +10,11 @@ import model.TypeKana;
 
 public class TestDAO {
     public static void main(String[] args) {
-        try (Connection cx = Connexion.Instance()) {
+        try (Connection cx = Connexion.ouvrirConnexion()) {
             System.out.println("Connexion SQLite réussie !");
 
             KanaDAO kanaDao = new KanaDAO(cx);
-            List<Kana> liste = kanaDao.trouverKana(TypeKana.hiragana, ListAccent.aucun, false);
+            List<Kana> liste = kanaDao.trouverKana(TypeKana.hiragana, ListAccent.aucun, false, false);
 
             System.out.println("Nombre de kana trouvés : " + liste.size());
             for (Kana k : liste) {
