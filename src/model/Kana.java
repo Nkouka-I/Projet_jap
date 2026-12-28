@@ -1,17 +1,8 @@
+package model;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public enum ListAccent{
-    AUNCUN,
-    DAKUTEN,
-    HANDAKUTEN
-}
-
-public enum TypeKana{
-    HIRAGANA,
-    KATAKANA
-
-}
 
 public class Kana {
 
@@ -30,7 +21,7 @@ public class Kana {
     private String romajiPrincipal;
 
     /**
-     * stock les données d'kana a partir de son identifiant
+     * stock les données d'un kana a partir de toutes ses données
      * @param idKana l'identifiant du kana
      */
     public Kana(int idKana, String caractere, TypeKana alphabet, 
@@ -46,6 +37,7 @@ public class Kana {
         this.idKana = idKana;
         this.caractere = caractere;
         this.alphabet = alphabet;
+        this.listRomaji = new ArrayList<>(listRomaji);
         this.accent = accent;
         this.combinaison = combinaison;
         this.romajiPrincipal = romajiPrincipal;
