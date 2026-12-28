@@ -36,11 +36,16 @@ public class Kana {
     public Kana(int idKana, String caractere, TypeKana alphabet, 
                 ArrayList<String> listRomaji, ListAccent accent, 
                 Boolean combinaison, String romajiPrincipal){
-
+        
+        List<String> copieRomaji = List.copyOf(listRomaji);
+        if (!copieRomaji.contains(romajiPrincipal)) {
+            throw new IllegalArgumentException(
+                "romajiPrincipal (" + romajiPrincipal + ") doit être présent dans listRomaji"
+            );
+        }
         this.idKana = idKana;
         this.caractere = caractere;
         this.alphabet = alphabet;
-        this.listRomaji = List.copyOf(listRomaji);
         this.accent = accent;
         this.combinaison = combinaison;
         this.romajiPrincipal = romajiPrincipal;
