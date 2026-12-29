@@ -1,6 +1,8 @@
 # Dossier des fichiers compilés
 bin/
 
+target/
+
 # Fichiers compilés
 *.class
 
