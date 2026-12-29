@@ -3,7 +3,7 @@ import java.util.List;
 
 import dao.Connexion;
 import dao.KanaDAO;
-import dao.KanaFiltre;
+import model.KanaFiltre;
 import dao.ModeleException;
 import model.Kana;
 import model.ListAccent;

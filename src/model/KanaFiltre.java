@@ -1,10 +1,7 @@
-package dao;
+package model;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
-
-import model.ListAccent;
-import model.TypeKana;
 
 /**
  * La classe <code>KanaFiltre</code> regroupe les critères de recherche des kana : les alphabets, les
@@ -124,9 +121,9 @@ public final class KanaFiltre{
          * @throws IllegalArgumentException si <code>alphabet</code> vaut <code>null</code>
          */
         public Builder ajouterAlphabet(TypeKana alphabet) {
-        if (alphabet == null) {
-            throw new IllegalArgumentException("alphabet ne peut pas être null");
-        }            
+            if (alphabet == null) {
+                throw new IllegalArgumentException("alphabet ne peut pas être null");
+            }            
             alphabets.add(alphabet);
             return this;
         }
@@ -151,9 +148,9 @@ public final class KanaFiltre{
          * @throws IllegalArgumentException si <code>accent</code> vaut <code>null</code>
          */
         public Builder ajouterAccent(ListAccent accent) {
-        if (accent == null) {
-            throw new IllegalArgumentException("accent ne peut pas être null");
-        }                        
+            if (accent == null) {
+                throw new IllegalArgumentException("accent ne peut pas être null");
+            }                        
             accents.add(accent);
             return this;
         }

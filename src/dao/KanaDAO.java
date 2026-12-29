@@ -10,6 +10,7 @@ import java.util.List;
 import model.Kana;
 import model.ListAccent;
 import model.TypeKana;
+import model.KanaFiltre;
  
 /**
  * La classe <code>KanaDAO</code> est utilisée pour lire les kana dans la base de données : elle
@@ -123,17 +124,7 @@ public class KanaDAO {
                     ListAccent acc = ListAccent.valueOf(rs.getString("accent"));
                     Boolean estCombinaison = rs.getBoolean("est_combinaison");
                     String romajiPrincipal = rs.getString("romaji_principal");
-
-                    if (romajiPrincipal == null) {
-                        continue;
-                    }
-
                     ArrayList<String> listRomaji = trouverListRomaji(id);
-                    if (!listRomaji.contains(romajiPrincipal)) {
-                        throw new ModeleException(
-                                "Romaji principal absent de la liste pour kana id=" + id
-                        );
-                    }
 
                     resultat.add(new Kana(id, caractere, type, listRomaji, acc, estCombinaison, 
                                         romajiPrincipal));
