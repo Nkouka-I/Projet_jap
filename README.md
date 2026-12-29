@@ -1,20 +1,18 @@
 # Projet Japonais
 
-Application de bureau en Java pour accompagner l'apprentissage du japonais : exercices de kana, thème et version sur des listes de mots, bibliothèque de vocabulaire et suivi de la maîtrise de chaque mot.
+Application de bureau en Java pour apprendre le japonais : exercices de kana, thème et version sur des listes de mots, bibliothèque de vocabulaire et suivi de la maîtrise.
 
 > **État :** Sprint 1 en cours (exercice de kana).
 
 ## Sommaire
 
 1. [Fonctionnalités](#fonctionnalités)
-2. [Technologies](#technologies)
-3. [Architecture](#architecture)
-4. [Installation et lancement](#installation-et-lancement)
-5. [Règles métier](#règles-métier)
-6. [Conventions de code](#conventions-de-code)
-7. [Règles Git](#règles-git)
-8. [Definition of Done](#definition-of-done)
-9. [Équipe](#équipe)
+2. [Technologies et architecture](#technologies-et-architecture)
+3. [Démarrage](#démarrage)
+4. [Règles métier](#règles-métier)
+5. [Base de données](#base-de-données)
+6. [Classes disponibles](#classes-disponibles)
+7. [Règles d'équipe](#règles-déquipe)
 
 ## Fonctionnalités
 
@@ -22,204 +20,178 @@ Application de bureau en Java pour accompagner l'apprentissage du japonais : exe
 |---|---|---|---|
 | US1 | Un kana s'affiche, je réponds en romaji | 1 | 🔨 Sprint 1 |
 | US2 | Choisir hiragana/katakana, avec ou sans accents, avec ou sans combinaisons | 1 | 🔨 Sprint 1 |
-| US3 | Répondre en écrit ou en QCM (3 ou 5 choix) | 1 | ⏸️ Bonus Sprint 1 |
-| US4 | Ajouter, modifier, supprimer un mot | 2 | 📋 À faire |
-| US5 | Créer des listes et y ranger des mots | 2 | 📋 À faire |
-| US6 | Exercice de thème (français → japonais) | 3 | 📋 À faire |
-| US7 | Exercice de version (japonais → français) | 4 | 📋 À faire |
-| US8 | Bibliothèque consultable en romaji, kana ou français | 5 | 📋 À faire |
-| US9 | Niveau de maîtrise de chaque mot et de chaque kana | 6 | 📋 À faire |
-| US10 | Liste « Erreurs » automatique | 6 | 📋 À faire |
+| US3 | Répondre en écrit ou en QCM (3 ou 5 choix) | 1 | ⏸️ Bonus |
+| US4 | Ajouter, modifier, supprimer un mot | 2 | 📋 |
+| US5 | Ranger des mots dans des listes | 2 | 📋 |
+| US6 | Exercice de thème (français → japonais) | 3 | 📋 |
+| US7 | Exercice de version (japonais → français) | 4 | 📋 |
+| US8 | Bibliothèque (recherche en romaji, kana ou français) | 5 | 📋 |
+| US9 | Niveau de maîtrise de chaque mot et kana | 6 | 📋 |
+| US10 | Liste « Erreurs » automatique | 6 | 📋 |
 
-Le détail de chaque story (critères d'acceptation) est dans les issues GitHub.
+Critères d'acceptation : dans les issues GitHub.
 
-## Technologies
+## Technologies et architecture
 
-| Élément | Choix | Raison |
-|---|---|---|
-| Langage | Java | Langage maîtrisé par l'équipe ; l'approche objet colle au domaine |
-| Base de données | SQLite (via JDBC) | Base embarquée dans un simple fichier : pas de serveur, gratuite, adaptée à une appli perso |
-| Interface graphique | JavaFX | Plus récent et meilleur rendu |
-| Plateforme | Ordinateur | Une version téléphone est possible plus tard |
-
-## Architecture
-
-Architecture **MVC**, avec une couche **DAO** pour isoler l'accès à la base.
+**Java 11+**, **SQLite** via JDBC (un simple fichier, sans serveur), **JavaFX** pour l'interface. Application pour ordinateur.
 
 ```
 src/
-├── model/        classes métier (Kana, ExerciceKana, ParametresExercice…)
-├── dao/          accès à SQLite (KanaDAO…)
+├── model/        classes métier : ni SQL, ni affichage
+├── dao/          tout le SQL
 ├── view/         écrans
-└── controller/   lien entre les écrans et le métier
+└── controller/   lien entre écrans et métier
 lib/              pilote JDBC SQLite
-sql/              script de création et d'insertion des données
-test/             tests unitaires
-res/              Ressources non codé (Diagrammes, Schema...)
+sql/              création et remplissage de la base
+test/             programmes de test
+res/              diagrammes et documents
 ```
 
-Règles de dépendance :
+Les dépendances vont dans un seul sens : `view → controller → model`, et `dao → model`. **`model` n'utilise personne.**
 
-- **`model`** ne contient **ni SQL ni affichage**. Les classes métier sont testables seules et réutilisables sur une autre plateforme.
-- **`dao`** contient **tout** le SQL. Changer de base ne doit toucher que ce package.
-- **`view`** n'appelle jamais la base directement : elle passe par `controller`.
+## Démarrage
 
-Le travail est découpé en **tranches verticales** : chaque tâche livre une fonctionnalité qui traverse les couches nécessaires, et non une couche entière.
+Toutes les commandes se lancent **depuis la racine du projet**.
 
-## Installation et lancement
+**Prérequis :** JDK 11+, `sqlite3` en ligne de commande (Linux/WSL : `sudo apt install sqlite3`). Le pilote JDBC est fourni dans `lib/`.
 
-### Prérequis
-
-- JDK (version à préciser)
-- Le pilote JDBC SQLite **sqlite-jdbc 3.46.1.3**, fourni dans `lib/`
-- `sqlite3` en ligne de commande, pour créer la base (sous Linux / WSL : `sudo apt install sqlite3`)
-- Facultatif : [DB Browser for SQLite](https://sqlitebrowser.org), pour consulter la base avec une interface graphique
-
-### Base de données
-
-La base est un fichier SQLite (`japonais.db`). Il n'est **pas versionné** : chacun le crée en local à partir des scripts de `sql/` à la racine /Projet_jap.
+**1. Créer la base** (le fichier `japonais.db` n'est pas versionné) :
 
 ```bash
 sqlite3 japonais.db < sql/tables_kana.sql
-```
-On insert ensuite les données.
-```bash
 sqlite3 japonais.db < sql/insertion_kana.sql
 ```
 
-> ⚠️ Les scripts utilisent `CREATE TABLE IF NOT EXISTS` et `UNIQUE` : relancer un script modifié ne met **pas** à jour une base existante. Après un changement de schéma, supprimer `japonais.db` et relancer les scripts.
+**2. Compiler :**
 
-> ⚠️ Le fichier `japonais.db` est cherché dans le dossier **depuis lequel l'appli est lancée**. Si on lance depuis un autre dossier, SQLite crée une base vide sans prévenir.
+```bash
+javac -encoding UTF-8 -d bin -cp lib/sqlite-jdbc-3.46.1.3.jar $(find src -name "*.java")
+```
 
-### Compilation
+**3. Tester :**
 
-*À compléter après le choix de la bibliothèque graphique (T5).*
+```bash
+javac -encoding UTF-8 -d bin -cp bin:lib/sqlite-jdbc-3.46.1.3.jar test/TestDAO.java
+java -cp bin:lib/sqlite-jdbc-3.46.1.3.jar TestDAO 1 2
+```
+
+> ⚠️ **Windows :** remplacer `:` par `;` dans le *classpath*.
+> ⚠️ **Lancer depuis la racine :** ailleurs, SQLite crée une base **vide** sans prévenir (erreur « no such table: kana »).
+> ⚠️ **Après un changement de schéma :** supprimer `japonais.db` et relancer les scripts.
 
 ## Règles métier
 
-### Kana
-
-- Tables de départ : hiragana et katakana, avec accents (dakuten, handakuten) et combinaisons.
-- **Un kana peut avoir plusieurs romaji.** Toutes les romanisations courantes sont acceptées : *shi/si*, *tsu/tu*, *chi/ti*, *fu/hu*, *ji/zi*, *ji/di* (ぢ), *zu/du* (づ), *o/wo* (を), et leurs équivalents dans les combinaisons (*sha/sya*, *cha/tya*, *ja/jya/zya*…).
+**Kana**
+- Hiragana et katakana, avec accents (dakuten, handakuten) et combinaisons (きゃ…).
+- Un kana peut avoir **plusieurs romaji** : *shi/si*, *tsu/tu*, *ji/zi*, *sha/sya*… Tous sont acceptés.
+- Un seul romaji **principal** par kana : c'est lui qu'on affiche comme bonne réponse.
 - La casse et les espaces autour de la réponse sont ignorés.
-- Les exercices de kana ne se font que dans un sens : un kana s'affiche, on répond en romaji.
+- Exercice dans un seul sens : un kana s'affiche, on répond en romaji.
 
-### Mots
+**Mots**
+- Plusieurs traductions possibles. Kanji facultatif (sinon on affiche les kana).
+- Avec plusieurs champs de réponse, tous doivent être justes.
 
-- Un mot peut avoir **plusieurs traductions**.
-- Le kanji est facultatif ; s'il est absent, on affiche les kana.
-- Un kanji seul et un mot composé sont deux mots différents.
-- Quand une question a plusieurs champs, la réponse n'est juste que si **tous** les champs sont justes.
-- Les réponses en japonais se saisissent avec le clavier japonais du système.
+**Niveaux de maîtrise** (sur les 10 dernières réponses, 5 essais minimum)
 
-### Niveaux de maîtrise
+| ⚪ Nouveau | 🔴 À revoir | 🟡 En cours | 🟢 Maîtrisé |
+|---|---|---|---|
+| < 5 essais | < 50 % | 50 à 79 % | ≥ 80 % |
 
-Calculés sur les **10 dernières réponses**, avec un minimum de 5 essais :
+## Base de données
 
-| Niveau | Règle |
+Schéma complet : `res/diagrammes_kana.dbml`.
+
+| Table | Contenu |
 |---|---|
-| ⚪ Nouveau | moins de 5 essais |
-| 🔴 À revoir | moins de 50 % de bonnes réponses |
-| 🟡 En cours | de 50 à 79 % |
-| 🟢 Maîtrisé | 80 % ou plus |
+| `kana` | un caractère par ligne, avec `type_kana`, `accent` et `est_combinaison` (0/1) |
+| `romaji` | chaque transcription une seule fois |
+| `kana_romaji` | quels romaji pour quel kana, avec `est_principal` (0/1) |
 
-Ne compter que les dernières réponses permet à un mot maîtrisé de redescendre si on l'oublie.
+- `accent` et `est_combinaison` sont séparés, car ぎゃ est les deux à la fois.
+- Un index unique partiel (`idx_kanaromaji_principal`) interdit deux romaji principaux pour un même kana.
+- SQLite ne vérifie pas les clés étrangères par défaut : `Connexion` active `PRAGMA foreign_keys = ON` à chaque connexion.
 
-## Schéma de la base
+## Classes disponibles
 
-Le schéma complet est dans `res/diagrammes_kana.dbml`.
+Le détail est dans la Javadoc.
 
-| Table | Rôle |
-|---|---|
-| `kana` | Un caractère par ligne (あ et ア sont deux lignes), avec son alphabet, son accent et s'il est une combinaison |
-| `romaji` | Les transcriptions possibles (*shi*, *si*, *a*…), chacune une seule fois |
-| `kana_romaji` | Liaison plusieurs-à-plusieurs : quels romaji sont acceptés pour quel kana |
+### `model` : `TypeKana`, `ListAccent`, `Kana`
 
-`idx_kanaromaji_principal` -> index d'unicité partiel permettant d'avoir un unique couple kana et romaji principal
-
-### Choix de conception
-
-- **Une ligne par caractère.** Chaque kana a son propre identifiant, pour que あ et ア aient chacun leur niveau de maîtrise (US9).
-- **Plusieurs romaji par kana.** し accepte *shi* et *si*. Un romaji peut aussi servir à plusieurs kana (*ji* pour じ et ぢ), d'où la table de liaison.
-- **Un romaji principal.** Pour chaque kana, un seul romaji a `est_principal = 1` : c'est lui qui est affiché comme bonne réponse et dans les QCM. Un index unique partiel interdit d'en avoir deux.
-- **Accent et combinaison séparés.** ぎゃ est à la fois accentué et une combinaison : une seule colonne « catégorie » ne pouvait pas le représenter.
-
-### Valeurs possibles
-
-| Colonne | Valeurs |
-|---|---|
-| `kana.type_kana` | `'hiragana'`, `'katakana'` |
-| `kana.accent` | `'aucun'` (par défaut), `'dakuten'`, `'handakuten'` |
-| `kana.est_combinaison` | `0` ou `1` |
-| `kana_romaji.est_principal` | `0` (par défaut) ou `1` |
-
-SQLite n'a ni `ENUM` ni booléen : les énumérations sont des `TEXT` limités par une contrainte `CHECK`, et les booléens des `INTEGER` à 0 ou 1.
-
-### ⚠️ Clés étrangères
-
-SQLite **ne vérifie pas les clés étrangères par défaut**, et ce réglage n'est pas enregistré dans la base. **Chaque connexion** doit exécuter :
-
-```sql
-PRAGMA foreign_keys = ON;
+```java
+enum TypeKana   { hiragana, katakana }
+enum ListAccent { aucun, dakuten, handakuten }
 ```
 
-Dans le code Java, ce réglage doit être fait à un seul endroit : dans la méthode qui ouvre la connexion.
+En minuscules, par exception à la convention : les noms doivent être identiques aux valeurs de la base.
 
-## Conventions de code
+`Kana` est **non modifiable** et n'accède pas à la base : on peut en créer un directement dans un test.
 
-- **Langue :** noms de classes, méthodes, variables et commentaires en français, sans accents dans le code (`ParametresExercice`, `verifierReponse`).
-- **Nommage :**
-  - classes en `PascalCase` : `ExerciceKana`
-  - méthodes et variables en `camelCase` : `getRomajis()`
-  - constantes en `MAJUSCULES` : `NB_ESSAIS_MIN`
-  - classes d'accès aux données suffixées par `DAO` : `KanaDAO`
-- **Objet :** attributs `private`, accès par des méthodes. Une classe a une seule responsabilité.
-- **Javadoc :** obligatoire sur les classes et les méthodes **publiques** (description, `@param`, `@return`, `@throws`). Pas besoin sur chaque variable privée.
-- **Lambdas :** autorisées, notamment pour les écouteurs de l'interface graphique.
-- **Pas de valeurs magiques :** les nombres qui ont un sens métier (10 réponses, 5 essais, 80 %) sont des constantes nommées.
+```java
+new Kana(int idKana, String caractere, TypeKana alphabet, ArrayList<String> listRomaji,
+         ListAccent accent, Boolean combinaison, String romajiPrincipal)
 
-## Règles Git
+getIdKana()  getCaractere()  getAlphabet()  getAccent()  getCombinaison()
+getListRomaji()       // copie, contient aussi le principal
+getRomajiPrincipal()
+```
 
-On suit **GitHub Flow**.
+Le constructeur refuse (`IllegalArgumentException`) un principal absent de la liste. La vérification d'une réponse (casse, espaces) n'est **pas** faite par `Kana`.
 
-1. **`main` est protégée** : pas de push direct, et elle compile toujours.
-2. **Une tâche = une issue = une branche**, nommée d'après son type et son numéro de tâche :
-   - `feature/T4-kana-dao`
-   - `fix/T7-score-negatif`
-   - `docs/T1-readme`
-3. **Commits petits**, avec un préfixe et un verbe à l'impératif :
-   - `feat: ajoute la classe KanaDAO`
-   - `fix: corrige le calcul du score`
-   - `docs: complète le README`
-   - `test: ajoute les tests de ExerciceKana`
-   - `refactor: simplifie le tirage des kana`
-4. **Avant d'ouvrir une pull request**, récupérer `main` et régler les conflits chez soi.
-5. **La pull request** indique ce qui a été fait, comment le tester, et `Closes #<numéro>`. Elle est relue par un autre dev.
-6. **Après la fusion**, supprimer la branche.
-7. **`.gitignore`** : fichiers compilés, fichiers d'IDE et fichier `.db`.
+### `dao` : `Connexion`, `KanaFiltre`, `KanaDAO`, `ModeleException`
 
-Si une information nécessaire n'est écrite nulle part (signature d'une méthode, format d'une donnée), on **ne l'invente pas** : on la demande dans une issue.
+```java
+try (Connection cx = Connexion.ouvrirConnexion()) {     // à fermer par l'appelant
+    KanaDAO dao = new KanaDAO(cx);
 
-## Definition of Done
+    KanaFiltre filtre = KanaFiltre.builder()
+            .ajouterAlphabet(TypeKana.hiragana)          // ou tousAlphabets()
+            .tousAccents()                               // ou ajouterAccent(ListAccent.aucun)
+            .toutesCombinaisons()                        // ou ajouterCombinaison(false)
+            .build();                                    // refuse un critère vide
 
-**Une tâche est terminée quand :**
+    List<Kana> kana = dao.trouverKana(filtre);           // ou KanaFiltre.toutCocher()
+}
+```
+
+| Case d'US2 | Méthode du filtre |
+|---|---|
+| avec accents / sans accents | `tousAccents()` / `ajouterAccent(ListAccent.aucun)` |
+| avec combinaisons / sans | `toutesCombinaisons()` / `ajouterCombinaison(false)` |
+
+Résultats attendus : `toutCocher()` → **208** kana, un alphabet tout coché → **104**, deux alphabets sans accent ni combinaison → **92**.
+
+`ModeleException` (exception vérifiée) signale un problème de base. Son message peut être affiché tel quel à l'utilisateur.
+
+## Règles d'équipe
+
+**Méthode :** Scrum, sprints de 3 semaines. Devs : Frieren, Nobara, Mob.
+
+### Code
+
+- Noms en français sans accents ; classes en `PascalCase`, méthodes et variables en `camelCase`, constantes en `MAJUSCULES`, suffixe `DAO` pour l'accès aux données.
+- Attributs `private`, une responsabilité par classe.
+- Javadoc sur tout ce qui est **public**.
+- Pas de valeurs magiques : 10 réponses, 5 essais, 80 % sont des constantes nommées.
+
+### Git (GitHub Flow)
+
+1. Pas de push direct sur `main`, qui compile toujours.
+2. Une tâche = une issue = une branche : `feature/T4-kana-dao`, `fix/…`, `docs/…`.
+3. Commits courts et préfixés : `feat:`, `fix:`, `docs:`, `test:`, `refactor:`.
+4. Pull request avec ce qui a été fait, comment tester et `Closes #<numéro>`, relue par un autre dev.
+5. Après la fusion, supprimer la branche.
+
+Une information manque (signature, format) ? On ne l'invente pas : on la demande dans une issue.
+
+### Definition of Done
+
+Une **tâche** est terminée quand :
 
 - [ ] le code compile et l'appli se lance ;
-- [ ] les règles métier touchées sont vérifiées par un programme de test dans `test/`, qui compile, se lance sans erreur et affiche OK ou ÉCHEC pour chaque cas, y compris les cas qui doivent être refusés ;
-- [ ] les classes et méthodes publiques ont leur Javadoc ;
-- [ ] le code respecte les conventions de ce README ;
-- [ ] une pull request a été relue par un autre dev ;
-- [ ] la branche est fusionnée dans `main`, qui compile toujours ;
-- [ ] le ticket est en « Terminé », avec le temps passé noté.
+- [ ] les règles métier ont des tests JUnit dans test/ qui passent, y compris pour les cas refusés ;
+- [ ] la Javadoc et les conventions sont respectées ;
+- [ ] la pull request est relue et fusionnée, et `main` compile ;
+- [ ] le ticket est en « Terminé », avec le temps passé.
 
-**Une user story est terminée quand** toutes ses tâches le sont, que ses critères d'acceptation sont vérifiés et que le PO l'a validée.
-
-## Équipe
-
-| Membre | Rôle |
-|---|---|
-| Frieren | Développeur |
-| Nobara | Développeur |
-| Mob | Développeur |
-
-Méthode : **Scrum**, avec des sprints de 3 semaines.
+Une **user story** est terminée quand toutes ses tâches le sont, que ses critères d'acceptation sont vérifiés et que le PO l'a validée.
