@@ -17,6 +17,7 @@ import model.TypeKana;
  * <code>kana_romaji</code> (association entre un kana et ses transcriptions).
  *
  * @see Kana
+ * @see KanaFiltre
  */
 public class KanaDAO {
     /**
@@ -34,58 +35,84 @@ public class KanaDAO {
     public KanaDAO(Connection cx){
         this.cx = cx;
     }
+
+    /**
+     * Construit la liste de paramètres <code>?</code> à insérer dans une clause SQL <code>IN</code>,
+     * par exemple <code>"?, ?, ?"</code> pour <code>count</code> égal à 3.
+     *
+     * @param count le nombre de paramètres voulus
+     * @return les <code>?</code> séparés par des virgules, ou une chaîne vide si <code>count</code>
+     *         vaut 0
+     */
+    private String placeholders(int count) {
+        // String etant immuable, StringBuilder est plus efficace et évite de recréer une String à chaque itération
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append("?");
+        }
+        return sb.toString();
+    }
  
     /**
-     * Recherche les kana correspondant aux critères donnés, triés par identifiant croissant. Chaque
-     * kana est renvoyé avec tous ses romaji. Un kana sans romaji principal dans la base n'est pas
-     * renvoyé.
+     * Recherche les kana correspondant au filtre donné, triés par identifiant croissant. Un kana est
+     * retenu si son alphabet, son accent et son mode de combinaison figurent tous les trois parmi les
+     * valeurs sélectionnées dans le filtre. Chaque kana est renvoyé avec tous ses romaji. Un kana sans
+     * romaji principal dans la base n'est pas renvoyé.
      *
-     * @param alphabet l'alphabet recherché, pris en compte seulement si <code>deuxChoix</code> vaut
-     *        <code>false</code>
-     * @param accent l'accent recherché ({@link ListAccent#aucun} pour les kana sans accent), non
+     * @param filtre les critères de recherche (alphabets, accents et modes de combinaison), non
      *        <code>null</code>
-     * @param combinaison <code>true</code> pour obtenir uniquement les combinaisons,
-     *        <code>false</code> pour obtenir uniquement les kana simples, non <code>null</code>
-     * @param deuxChoix <code>true</code> pour chercher à la fois dans les hiragana et les katakana,
-     *        <code>false</code> pour chercher uniquement dans <code>alphabet</code>
      * @return la liste des kana trouvés, vide si aucun ne correspond
-     * @throws ModeleException si une requête sur la base de données échoue
+     * @throws IllegalArgumentException si <code>filtre</code> vaut <code>null</code>
+     * @throws ModeleException si une requête sur la base de données échoue, ou si le romaji principal
+     *         d'un kana est absent de la liste de ses romaji
+     * @see KanaFiltre
      */
-    public List<Kana> trouverKana(TypeKana alphabet, ListAccent accent, 
-                                Boolean combinaison, boolean deuxChoix)throws ModeleException{
-        String sql;
-        if (deuxChoix){
-            //Si hiragana et katakana selectionné
-            sql ="SELECT k.id_kana, k.caractere, k.type_kana, k.accent, k.est_combinaison, " +
-                        "r.transcription AS romaji_principal " +
-                        "FROM kana k " +
-                        "JOIN kana_romaji kr ON kr.id_kana = k.id_kana " +
-                        "JOIN romaji r ON r.id_romaji = kr.id_romaji " +
-                        "WHERE kr.est_principal = 1 " +
-                        "AND k.accent = ? AND k.est_combinaison = ? " +
-                        "ORDER BY k.id_kana";
-        }else{
-            //Si hiragana ou katakana selectionné
-            sql ="SELECT k.id_kana, k.caractere, k.type_kana, k.accent, k.est_combinaison, " +
-                        "r.transcription AS romaji_principal " +
-                        "FROM kana k " +
-                        "JOIN kana_romaji kr ON kr.id_kana = k.id_kana " +
-                        "JOIN romaji r ON r.id_romaji = kr.id_romaji " +
-                        "WHERE kr.est_principal = 1 " +
-                        "AND k.type_kana = ? AND k.accent = ? AND k.est_combinaison = ? " +
-                        "ORDER BY k.id_kana";
+    public List<Kana> trouverKana(KanaFiltre filtre) throws ModeleException{
+        if (filtre == null) {
+            throw new IllegalArgumentException("filtre ne peut pas être null");
         }
         
+        List<String> alphabets = new ArrayList<>();
+        for (TypeKana type : filtre.getAlphabets()) {
+            alphabets.add(type.name());
+        }
+
+        List<String> accents = new ArrayList<>();
+        for (ListAccent acc : filtre.getAccents()) {
+            accents.add(acc.name());
+        }
+
+        List<Boolean> combinaisons = new ArrayList<>();
+        for (Boolean comb : filtre.getCombinaisons()) {
+            combinaisons.add(comb);
+        }
+        
+        String sql = "SELECT DISTINCT k.id_kana, k.caractere, k.type_kana, k.accent, k.est_combinaison, " +
+                "r.transcription AS romaji_principal " +
+                "FROM kana k " +
+                "JOIN kana_romaji kr ON kr.id_kana = k.id_kana " +
+                "JOIN romaji r ON r.id_romaji = kr.id_romaji " +
+                "WHERE kr.est_principal = 1 " +
+                "AND k.type_kana IN (" + placeholders(alphabets.size()) + ") " +
+                "AND k.accent IN (" + placeholders(accents.size()) + ") " +
+                "AND k.est_combinaison IN (" + placeholders(combinaisons.size()) + ") " +
+                "ORDER BY k.id_kana";
+
         List<Kana> resultat = new ArrayList<>();
  
         try (PreparedStatement ps = cx.prepareStatement(sql)) {
-            if (deuxChoix) {
-                ps.setString(1, accent.name());
-                ps.setBoolean(2, combinaison);
-            } else {
-                ps.setString(1, alphabet.name());
-                ps.setString(2, accent.name());
-                ps.setBoolean(3, combinaison);
+            int idx = 1;
+            for (String alphabet : alphabets) {
+                ps.setString(idx++, alphabet);
+            }
+            for (String accent : accents) {
+                ps.setString(idx++, accent);
+            }
+            for (Boolean combinaison : combinaisons) {
+                ps.setBoolean(idx++, combinaison);
             }
  
             try (ResultSet rs = ps.executeQuery()) {
@@ -96,8 +123,20 @@ public class KanaDAO {
                     ListAccent acc = ListAccent.valueOf(rs.getString("accent"));
                     Boolean estCombinaison = rs.getBoolean("est_combinaison");
                     String romajiPrincipal = rs.getString("romaji_principal");
-                    resultat.add(new Kana(id, caractere, type, trouverListRomaji(id), acc, 
-                                        estCombinaison, romajiPrincipal));
+
+                    if (romajiPrincipal == null) {
+                        continue;
+                    }
+
+                    ArrayList<String> listRomaji = trouverListRomaji(id);
+                    if (!listRomaji.contains(romajiPrincipal)) {
+                        throw new ModeleException(
+                                "Romaji principal absent de la liste pour kana id=" + id
+                        );
+                    }
+
+                    resultat.add(new Kana(id, caractere, type, listRomaji, acc, estCombinaison, 
+                                        romajiPrincipal));
                 }
             }
             return resultat;
@@ -134,4 +173,3 @@ public class KanaDAO {
         return listRomaji;
     }
 }
- 
