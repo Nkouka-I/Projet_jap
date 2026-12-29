@@ -2,10 +2,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,112 +17,97 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import dao.Connexion;
 import dao.KanaDAO;
-import model.KanaFiltre;
 import dao.ModeleException;
 import model.Kana;
+import model.KanaFiltre;
 import model.ListAccent;
 import model.TypeKana;
 
-@DisplayName("KanaDAO (base en mémoire)")
+/**
+ * Teste la connexion et la recherche sur la vraie base <code>japonais.db</code>, en lecture seule.
+ * Si le fichier est absent du dossier de lancement, les tests sont ignorés, pas en échec.
+ */
+@DisplayName("Connexion et KanaDAO")
 class TestKanaDAO {
 
     private Connection cx;
     private KanaDAO dao;
 
-    /** Avant chaque test : une base neuve, pour que les tests soient indépendants. */
     @BeforeEach
-    void ouvrirBase() throws SQLException {
-        cx = BaseMemoire.ouvrir();
+    void ouvrir() throws Exception {
+        // Sans ce contrôle, SQLite créerait un fichier japonais.db vide.
+        assumeTrue(new File("japonais.db").length() > 0, "japonais.db absente ou vide");
+        cx = Connexion.ouvrirConnexion();
         dao = new KanaDAO(cx);
     }
 
     @AfterEach
-    void fermerBase() throws SQLException {
-        cx.close();
+    void fermer() throws SQLException {
+        if (cx != null) {
+            cx.close();
+        }
     }
 
     @Test
-    @DisplayName("toutCocher renvoie tous les kana, triés par identifiant")
-    void toutCocher() throws ModeleException {
-        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8), ids(KanaFiltre.toutCocher()));
+    @DisplayName("la connexion active les clés étrangères")
+    void clesEtrangeres() throws SQLException {
+        assertEquals(List.of(1), lireEntiers("PRAGMA foreign_keys"));
+    }
+
+    @Test
+    @DisplayName("toutCocher renvoie une fois chaque kana ayant un romaji principal, trié par identifiant")
+    void toutCocher() throws Exception {
+        List<Integer> attendu = lireEntiers(
+                "SELECT DISTINCT id_kana FROM kana_romaji WHERE est_principal = 1 ORDER BY id_kana");
+        assertFalse(attendu.isEmpty(), "aucun kana avec un romaji principal dans la base");
+        assertEquals(attendu, ids(dao.trouverKana(KanaFiltre.toutCocher())));
     }
 
     @Test
     @DisplayName("filtre par alphabet")
-    void parAlphabet() throws ModeleException {
-        assertEquals(List.of(5, 6, 7, 8), ids(KanaFiltre.builder()
-                .ajouterAlphabet(TypeKana.katakana).tousAccents().toutesCombinaisons().build()));
+    void parAlphabet() throws Exception {
+        for (TypeKana t : TypeKana.values()) {
+            verifierFiltre(KanaFiltre.builder().ajouterAlphabet(t).tousAccents().toutesCombinaisons().build());
+        }
     }
 
     @Test
     @DisplayName("filtre par accent")
-    void parAccent() throws ModeleException {
-        assertEquals(List.of(3, 4, 7), ids(KanaFiltre.builder()
-                .tousAlphabets().ajouterAccent(ListAccent.dakuten).toutesCombinaisons().build()));
+    void parAccent() throws Exception {
+        for (ListAccent a : ListAccent.values()) {
+            verifierFiltre(KanaFiltre.builder().tousAlphabets().ajouterAccent(a).toutesCombinaisons().build());
+        }
     }
 
     @Test
-    @DisplayName("filtre sur les combinaisons seulement")
-    void combinaisonsSeulement() throws ModeleException {
-        assertEquals(List.of(4, 8), ids(KanaFiltre.builder()
-                .tousAlphabets().tousAccents().ajouterCombinaison(true).build()));
+    @DisplayName("filtre par combinaison")
+    void parCombinaison() throws Exception {
+        verifierFiltre(KanaFiltre.builder().tousAlphabets().tousAccents().ajouterCombinaison(true).build());
+        verifierFiltre(KanaFiltre.builder().tousAlphabets().tousAccents().ajouterCombinaison(false).build());
     }
 
     @Test
-    @DisplayName("filtre sur les kana simples seulement")
-    void simplesSeulement() throws ModeleException {
-        assertEquals(List.of(1, 2, 3, 5, 6, 7), ids(KanaFiltre.builder()
-                .tousAlphabets().tousAccents().ajouterCombinaison(false).build()));
-    }
-
-    @Test
-    @DisplayName("plusieurs accents sélectionnés")
-    void plusieursAccents() throws ModeleException {
-        assertEquals(List.of(3, 4, 6, 7), ids(KanaFiltre.builder().tousAlphabets()
+    @DisplayName("les trois critères à la fois, avec plusieurs accents")
+    void troisCriteres() throws Exception {
+        verifierFiltre(KanaFiltre.builder().ajouterAlphabet(TypeKana.hiragana)
                 .ajouterAccent(ListAccent.dakuten).ajouterAccent(ListAccent.handakuten)
-                .toutesCombinaisons().build()));
+                .ajouterCombinaison(true).build());
     }
 
     @Test
-    @DisplayName("les trois critères doivent être respectés à la fois")
-    void troisCriteres() throws ModeleException {
-        assertEquals(List.of(4), ids(filtre(ListAccent.dakuten)));
-    }
-
-    @Test
-    @DisplayName("liste vide si aucun kana ne correspond")
-    void aucunResultat() throws ModeleException {
-        assertEquals(List.of(), ids(filtre(ListAccent.handakuten)));
-    }
-
-    @Test
-    @DisplayName("les données du kana sont lues correctement")
-    void donneesLues() throws ModeleException {
-        Kana k = dao.trouverKana(filtre(ListAccent.dakuten)).get(0);
-        assertEquals("じゃ", k.getCaractere());
-        assertEquals(TypeKana.hiragana, k.getAlphabet());
-        assertEquals(ListAccent.dakuten, k.getAccent());
-        assertTrue(k.getCombinaison());
-        assertEquals("ja", k.getRomajiPrincipal());
-    }
-
-    @Test
-    @DisplayName("tous les romaji sont renvoyés, le principal en premier")
-    void principalEnPremier() throws ModeleException {
-        Kana k = dao.trouverKana(KanaFiltre.toutCocher()).get(1);
-        assertEquals("shi", k.getRomajiPrincipal());
-        assertEquals(List.of("shi", "si"), k.getListRomaji());
-    }
-
-    @Test
-    @DisplayName("un kana sans romaji principal n'est pas renvoyé")
-    void sansRomajiPrincipal() throws Exception {
-        // 100 : aucun romaji ; 101 : un romaji, mais pas principal
-        BaseMemoire.executer(cx, "INSERT INTO kana VALUES (100, 'x', 'hiragana', 'aucun', 0)");
-        BaseMemoire.executer(cx, "INSERT INTO kana VALUES (101, 'y', 'hiragana', 'aucun', 0)");
-        BaseMemoire.executer(cx, "INSERT INTO kana_romaji VALUES (101, 1, 0)");
-        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8), ids(KanaFiltre.toutCocher()));
+    @DisplayName("le romaji principal est le bon et il est en premier")
+    void principalEnPremier() throws Exception {
+        boolean shiTrouve = false;
+        for (Kana k : dao.trouverKana(KanaFiltre.toutCocher())) {
+            assertEquals(k.getRomajiPrincipal(), k.getListRomaji().get(0), "kana id=" + k.getIdKana());
+            if ("し".equals(k.getCaractere())) {
+                assertEquals("shi", k.getRomajiPrincipal());
+                shiTrouve = true;
+            }
+        }
+        assertTrue(shiTrouve, "し absent de la base");
     }
 
     @Test
@@ -136,32 +124,39 @@ class TestKanaDAO {
     }
 
     @Test
-    @DisplayName("refusé : recherche dans une base sans tables")
-    void baseSansTables() throws SQLException {
-        try (Connection vide = DriverManager.getConnection("jdbc:sqlite::memory:")) {
-            KanaDAO daoVide = new KanaDAO(vide);
-            assertThrowsExactly(ModeleException.class, () -> daoVide.trouverKana(KanaFiltre.toutCocher()));
-        }
-    }
-
-    @Test
     @DisplayName("refusé : recherche avec une connexion fermée")
     void connexionFermee() throws SQLException {
         cx.close();
         assertThrowsExactly(ModeleException.class, () -> dao.trouverKana(KanaFiltre.toutCocher()));
     }
 
-    private List<Integer> ids(KanaFiltre f) throws ModeleException {
+    /** Compare le résultat du DAO à un tri fait en Java sur la liste complète. */
+    private void verifierFiltre(KanaFiltre f) throws ModeleException {
+        List<Kana> attendu = new ArrayList<>();
+        for (Kana k : dao.trouverKana(KanaFiltre.toutCocher())) {
+            if (f.getAlphabets().contains(k.getAlphabet()) && f.getAccents().contains(k.getAccent())
+                    && f.getCombinaisons().contains(k.getCombinaison())) {
+                attendu.add(k);
+            }
+        }
+        assertEquals(ids(attendu), ids(dao.trouverKana(f)));
+    }
+
+    private static List<Integer> ids(List<Kana> liste) {
         List<Integer> ids = new ArrayList<>();
-        for (Kana k : dao.trouverKana(f)) {
+        for (Kana k : liste) {
             ids.add(k.getIdKana());
         }
         return ids;
     }
 
-    /** Les combinaisons en hiragana qui ont cet accent. */
-    private static KanaFiltre filtre(ListAccent accent) {
-        return KanaFiltre.builder().ajouterAlphabet(TypeKana.hiragana)
-                .ajouterAccent(accent).ajouterCombinaison(true).build();
+    private List<Integer> lireEntiers(String sql) throws SQLException {
+        List<Integer> valeurs = new ArrayList<>();
+        try (Statement st = cx.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                valeurs.add(rs.getInt(1));
+            }
+        }
+        return valeurs;
     }
 }

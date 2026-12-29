@@ -15,13 +15,11 @@ import model.TypeKana;
 class TestKanaFiltre {
 
     @Test
-    @DisplayName("le filtre contient exactement les critères choisis")
+    @DisplayName("le filtre contient exactement les critères choisis, sans doublon")
     void criteresChoisis() {
-        KanaFiltre f = KanaFiltre.builder().ajouterAlphabet(TypeKana.hiragana)
-                .ajouterAccent(ListAccent.dakuten).ajouterCombinaison(true).build();
-        assertEquals(Set.of(TypeKana.hiragana), f.getAlphabets());
-        assertEquals(Set.of(ListAccent.dakuten), f.getAccents());
-        assertEquals(Set.of(true), f.getCombinaisons());
+        // Chaque critère est ajouté deux fois : le second ajout doit être sans effet.
+        verifierSimple(builderSimple().ajouterAlphabet(TypeKana.hiragana)
+                .ajouterAccent(ListAccent.aucun).ajouterCombinaison(false).build());
     }
 
     @Test
@@ -34,83 +32,40 @@ class TestKanaFiltre {
     }
 
     @Test
-    @DisplayName("ajouter deux fois la même valeur est sans effet")
-    void doublonsIgnores() {
-        KanaFiltre f = builderSimple().ajouterAlphabet(TypeKana.hiragana)
-                .ajouterAccent(ListAccent.aucun).ajouterCombinaison(false).build();
-        assertEquals(1, f.getAlphabets().size());
-        assertEquals(1, f.getAccents().size());
-        assertEquals(1, f.getCombinaisons().size());
-    }
-
-    @Test
     @DisplayName("modifier le builder après build() ne change pas le filtre")
     void builderCopie() {
         KanaFiltre.Builder b = builderSimple();
         KanaFiltre f = b.build();
         b.tousAlphabets().tousAccents().toutesCombinaisons();
-        assertEquals(Set.of(TypeKana.hiragana), f.getAlphabets());
-        assertEquals(Set.of(ListAccent.aucun), f.getAccents());
-        assertEquals(Set.of(false), f.getCombinaisons());
+        verifierSimple(f);
     }
 
     @Test
-    @DisplayName("refusé : filtre sans aucun critère")
-    void sansCritere() {
-        assertThrowsExactly(IllegalArgumentException.class, () -> KanaFiltre.builder().build());
-    }
-
-    @Test
-    @DisplayName("refusé : filtre sans alphabet")
-    void sansAlphabet() {
+    @DisplayName("refusé : critère manquant")
+    void critereManquant() {
+        assertThrowsExactly(IllegalArgumentException.class,
+                () -> KanaFiltre.builder().build());
         assertThrowsExactly(IllegalArgumentException.class,
                 () -> KanaFiltre.builder().tousAccents().toutesCombinaisons().build());
-    }
-
-    @Test
-    @DisplayName("refusé : filtre sans accent")
-    void sansAccent() {
         assertThrowsExactly(IllegalArgumentException.class,
                 () -> KanaFiltre.builder().tousAlphabets().toutesCombinaisons().build());
-    }
-
-    @Test
-    @DisplayName("refusé : filtre sans mode de combinaison")
-    void sansCombinaison() {
         assertThrowsExactly(IllegalArgumentException.class,
                 () -> KanaFiltre.builder().tousAlphabets().tousAccents().build());
     }
 
     @Test
-    @DisplayName("refusé : alphabet null")
-    void alphabetNull() {
+    @DisplayName("refusé : alphabet ou accent null")
+    void critereNull() {
         assertThrowsExactly(IllegalArgumentException.class, () -> KanaFiltre.builder().ajouterAlphabet(null));
-    }
-
-    @Test
-    @DisplayName("refusé : accent null")
-    void accentNull() {
         assertThrowsExactly(IllegalArgumentException.class, () -> KanaFiltre.builder().ajouterAccent(null));
     }
 
     @Test
-    @DisplayName("refusé : modifier les alphabets d'un filtre construit")
-    void alphabetsNonModifiables() {
+    @DisplayName("refusé : modifier un filtre construit")
+    void filtreNonModifiable() {
         KanaFiltre f = builderSimple().build();
         assertThrowsExactly(UnsupportedOperationException.class, () -> f.getAlphabets().add(TypeKana.katakana));
-    }
-
-    @Test
-    @DisplayName("refusé : modifier les accents d'un filtre construit")
-    void accentsNonModifiables() {
-        KanaFiltre f = builderSimple().build();
         assertThrowsExactly(UnsupportedOperationException.class, () -> f.getAccents().add(ListAccent.dakuten));
-    }
-
-    @Test
-    @DisplayName("refusé : modifier les combinaisons d'un filtre construit")
-    void combinaisonsNonModifiables() {
-        KanaFiltre f = builderSimple().build();
         assertThrowsExactly(UnsupportedOperationException.class, () -> f.getCombinaisons().add(true));
     }
 
@@ -118,5 +73,12 @@ class TestKanaFiltre {
     private static KanaFiltre.Builder builderSimple() {
         return KanaFiltre.builder().ajouterAlphabet(TypeKana.hiragana)
                 .ajouterAccent(ListAccent.aucun).ajouterCombinaison(false);
+    }
+
+    /** Vérifie que le filtre contient seulement les critères de builderSimple(). */
+    private static void verifierSimple(KanaFiltre f) {
+        assertEquals(Set.of(TypeKana.hiragana), f.getAlphabets());
+        assertEquals(Set.of(ListAccent.aucun), f.getAccents());
+        assertEquals(Set.of(false), f.getCombinaisons());
     }
 }

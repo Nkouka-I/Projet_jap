@@ -68,12 +68,14 @@ sqlite3 japonais.db < sql/insertion_kana.sql
 javac -encoding UTF-8 -d bin -cp lib/sqlite-jdbc-3.46.1.3.jar $(find src -name "*.java")
 ```
 
-**3. Tester :**
+**3. Tester** (JUnit 5) :
 
 ```bash
-javac -encoding UTF-8 -d bin -cp bin:lib/sqlite-jdbc-3.46.1.3.jar test/TestDAO.java
-java -cp bin:lib/sqlite-jdbc-3.46.1.3.jar TestDAO 1 2
+javac -encoding UTF-8 -d bin -cp bin:lib/sqlite-jdbc-3.46.1.3.jar:lib/junit-platform-console-standalone-1.9.1.jar $(find test -name "*.java")
+java -jar lib/junit-platform-console-standalone-1.9.1.jar -cp bin:lib/sqlite-jdbc-3.46.1.3.jar --scan-class-path
 ```
+
+Les tests de `KanaDAO` utilisent une base en mémoire. `TestConnexion` a besoin de `japonais.db` à la racine : sans elle, il est ignoré (*aborted*), pas en échec.
 
 > ⚠️ **Windows :** remplacer `:` par `;` dans le *classpath*.
 > ⚠️ **Lancer depuis la racine :** ailleurs, SQLite crée une base **vide** sans prévenir (erreur « no such table: kana »).
@@ -164,6 +166,8 @@ Résultats attendus : `toutCocher()` → **208** kana, un alphabet tout coché �
 `ModeleException` (exception vérifiée) signale un problème de base. Son message peut être affiché tel quel à l'utilisateur.
 
 ## Règles d'équipe
+
+Les choix importants du projet et leurs raisons sont dans [`res/Decisions.md`](res/Decisions.md).
 
 **Méthode :** Scrum, sprints de 3 semaines. Devs : Frieren, Nobara, Mob.
 

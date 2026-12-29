@@ -303,6 +303,7 @@ l'intégration aux IDE, et une compétence attendue en stage.
 - Le JAR de JUnit est ajouté à `lib/`.
 - La DoD est mise à jour.
 - `TestDAO`, qui a besoin d'une base, reste un test d'intégration.
+- Les premiers tests ont été écrits avec de l'aide et servent de modèle.
 
 ---
 
