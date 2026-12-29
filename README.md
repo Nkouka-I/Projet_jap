@@ -75,11 +75,10 @@ javac -encoding UTF-8 -d bin -cp bin:lib/sqlite-jdbc-3.46.1.3.jar:lib/junit-plat
 java -jar lib/junit-platform-console-standalone-1.9.1.jar -cp bin:lib/sqlite-jdbc-3.46.1.3.jar --scan-class-path
 ```
 
-Les tests de `KanaDAO` utilisent une base en mémoire. `TestConnexion` a besoin de `japonais.db` à la racine : sans elle, il est ignoré (*aborted*), pas en échec.
-
 > ⚠️ **Windows :** remplacer `:` par `;` dans le *classpath*.
 > ⚠️ **Lancer depuis la racine :** ailleurs, SQLite crée une base **vide** sans prévenir (erreur « no such table: kana »).
 > ⚠️ **Après un changement de schéma :** supprimer `japonais.db` et relancer les scripts.
+> ⚠️ **Creer la base :** les tests demandent à avoir la base creer.
 
 ## Règles métier
 
